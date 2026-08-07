@@ -11,6 +11,18 @@ export default function Login() {
   const { login, demoLogin } = useAuth();
   const navigate = useNavigate();
 
+  const getErrorMessage = (err) => {
+    if (err.response) {
+      if (typeof err.response.data === 'string' && err.response.data.includes('<!DOCTYPE html>')) {
+        return 'Backend API not found (404). Please ensure VITE_API_URL environment variable is set on your frontend deployment host.';
+      }
+      return err.response.data?.message || `Server Error (${err.response.status}). Please try again.`;
+    } else if (err.request) {
+      return 'Cannot connect to backend server. Check if your backend service (Render/Railway) is running and CORS is enabled.';
+    }
+    return err.message || 'Failed to login. Please check your credentials.';
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -19,7 +31,7 @@ export default function Login() {
       await login(email, password);
       navigate('/');
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to login. Please check your credentials.');
+      setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -32,7 +44,7 @@ export default function Login() {
       await demoLogin();
       navigate('/');
     } catch (err) {
-      setError('Demo login failed. Please register a new account.');
+      setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
